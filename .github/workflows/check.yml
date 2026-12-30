@@ -1,0 +1,70 @@
+name: Check
+
+# The page's data path and its build, on every pull request and every push to main:
+# the trips are prepared from the BerlinMOD trips of MobilityDB through MEOS.js, the
+# check reads them as the page does, MobilityDB computes their paths, GeoServer publishes
+# them and serves the paths MEOS.js computes, and the page type-checks and builds.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    name: Prepare the trips, check them and build the page
+    runs-on: ubuntu-latest
+    services:
+      mobilitydb:
+        image: mobilitydb/mobilitydb:18-3.7-master
+        env:
+          POSTGRES_USER: docker
+          POSTGRES_PASSWORD: docker
+          POSTGRES_DB: trips
+        ports:
+          - 5432:5432
+        # The server listens on TCP once the image has created its extensions
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U docker -d trips"
+          --health-interval 5s --health-retries 30
+      geoserver:
+        image: docker.osgeo.org/geoserver:3.0.3
+        env:
+          SKIP_DEMO_DATA: "true"
+        ports:
+          - 8080:8080
+        options: >-
+          --health-cmd "curl -sf -u admin:geoserver http://localhost:8080/geoserver/rest/about/version.json"
+          --health-interval 5s --health-retries 36
+    env:
+      PGDATABASE: trips
+      PGUSER: docker
+      PGPASSWORD: docker
+    steps:
+      - uses: actions/checkout@v5
+
+      # Node 24 runs the TypeScript checks directly and expands the test globs.
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Prepare the trips
+        run: npm run data
+
+      - name: Check the trips as the page reads them
+        run: npm test
+
+      - name: Compute the paths in MobilityDB
+        run: psql -h localhost -f sql/trips.sql < public/data/trips.hexwkb
+
+      # GeoServer reaches the database by the name of its service
+      - name: Publish the paths in GeoServer
+        run: PGHOST=mobilitydb npm run paths
+
+      - name: Check the paths GeoServer serves
+        run: npm run test:paths
+
+      - name: Type-check and build the page
+        run: npm run build

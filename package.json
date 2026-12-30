@@ -1,18 +1,29 @@
 {
-  "name": "untitled3",
-  "version": "1.0.0",
+  "name": "mobilitygeoserver",
+  "private": true,
+  "type": "module",
+  "description": "The GeoServer viewer of the MobilityDB ecosystem: moving objects drawn over their paths, the paths computed by MobilityDB and published by GeoServer, the positions computed by MEOS.js in the browser.",
+  "license": "PostgreSQL",
+  "scripts": {
+    "data": "node tools/prepare_trips.mjs",
+    "paths": "node tools/publish_paths.mjs",
+    "test": "node tools/check_trips.ts",
+    "test:paths": "node tools/check_paths.ts",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
   "dependencies": {
-    "jquery": "^3.6.0",
-    "leaflet": "^1.8.0",
-    "leaflet-geoserver-request": "^1.2.2",
-    "leaflet.animatedmarker": "^1.0.0",
-    "ol": "^6.15.1"
+    "leaflet": "^1.9.4",
+    "meos.js": "https://github.com/MobilityDB/MEOS.js/releases/download/v2.0.0-beta.1/meos.js-2.0.0-beta.1.tgz"
   },
   "devDependencies": {
-    "parcel": "^2.0.0"
+    "@types/leaflet": "^1.9.12",
+    "@types/node": "^24.19.4",
+    "typescript": "^6.0.2",
+    "vite": "^7.0.0"
   },
-  "scripts": {
-    "start": "parcel main.html",
-    "build": "parcel build main.html"
+  "engines": {
+    "node": ">=22"
   }
 }

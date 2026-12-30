@@ -1,30 +1,60 @@
 # MobilityGeoServer
 
-# Visualisation 
+The GeoServer viewer of the MobilityDB ecosystem: moving objects drawn over OpenStreetMap and over
+their paths, which [MobilityDB](https://github.com/MobilityDB/MobilityDB) computes and
+[GeoServer](https://geoserver.org) publishes, each position computed by
+[MEOS.js](https://github.com/MobilityDB/MEOS.js) at the clock of the page.
 
-The objective of this project is to visualize data located on a geoserver and to visualize them with Leaflet.
+GeoServer reads plain geometries and knows no temporal type, so MobilityDB computes the path of each
+trip with `trajectory` and stores it as a geometry (`sql/trips.sql`). GeoServer publishes the paths
+as any other layer, to this page as map images (WMS) and to any client as features (WFS).
 
-# Requirements
+The page holds every trip as a MEOS.js temporal point and asks MEOS for its position at each tick
+of the clock (`positionAt` of `meos.js/viewer`); it computes no position of its own. The trips come
+from one of two sources:
 
-- npm (version 8.15.0 used in our work)
-- Geoserver (version 2.21 used in our work)
-  - Windows tutorial  for Geoserver installation : https://www.youtube.com/watch?v=F7dDVD8WzKo
-  - Linux tutorial for Geoserver installation : https://docs.geoserver.org/latest/en/user/installation/linux.html 
-    or https://medium.com/random-gis-talks/installing-geoserver-binary%EF%B8%8F-on-ubuntu-18-04-using-terminal-ff9429ab47fa
-  - MacOS tutorial for Geoserver installation : https://docs.geoserver.org/latest/en/user/installation/osx_installer.html
-- Leaflet
+- **A file** — `public/data/trips.hexwkb`, one trip per line in hex WKB, SRID 4326.
+- **A MobilityAPI collection** — with `?cid=<collection>`, the moving features of that collection of
+  [MobilityAPI](https://github.com/MobilityDB/MobilityAPI), read from its `tgsequence` resources and
+  drawn without paths.
 
-# Build
+## Run
 
-- Run ```npm install``` in the working directory
-- Start your Geoserver server
-- Run the script and see result in the web  brower on ```localhost:63342```
+It needs MobilityDB and a GeoServer that reaches it.
 
+```bash
+npm install
+npm run data        # writes public/data/trips.hexwkb from MobilityDB's BerlinMOD trips
+createdb trips
+psql -d trips -f sql/trips.sql < public/data/trips.hexwkb
+npm run paths       # publishes the paths in GeoServer
+npm run dev         # serves the page; open the address it prints
+```
 
-# Dataset used
-The data used for the visualization has been generated with BerlinMOD on MobilityDB(more information  about BerlinMOD here : https://github.com/MobilityDB/MobilityDB-BerlinMOD). If you  want to  display  a different data, you  need to  upload the data you  want to  visualize on Geoserver in the format of a GeoJson file, and then  request it in your script as done in our work using a ```WFS Request```.
+`npm run data` reads `meos/examples/data/berlinmod_trips.csv` of MobilityDB (SRID 3857) and has
+MEOS.js transform it once to SRID 4326. `node tools/prepare_trips.mjs <path-or-url>` reads another
+file of the same layout.
 
+`npm run paths` replaces the workspace `mobility` of GeoServer. `GEOSERVER_ORIGIN`
+(`http://localhost:8080` by default), `GEOSERVER_USER` and `GEOSERVER_PASSWORD` name the GeoServer,
+and `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER` and `PGPASSWORD` the database as GeoServer reaches it.
+The dev and preview servers proxy `/geoserver` to `GEOSERVER_ORIGIN`.
 
-# Example of visualization
-https://user-images.githubusercontent.com/33086974/186127996-4b09699b-1ee6-4266-b1c7-28a3b8aa6df7.mp4
+To show a MobilityAPI collection, open the page with `?cid=<collection>`. The dev and preview
+servers proxy `/collections` to MobilityAPI at `http://localhost:8088`, or at `MFAPI_ORIGIN`:
 
+```bash
+MFAPI_ORIGIN=http://localhost:8088 npm run dev
+```
+
+## Check
+
+```bash
+npm test            # every trip of the file decodes and positionAt answers its first and
+                    # last positions as its MF-JSON states them; the same trips, given as
+                    # the documents a MobilityAPI collection answers, read back as the same
+                    # trips (no server needed)
+npm run test:paths  # the path of every trip that GeoServer serves is the one MEOS.js
+                    # computes from the same trip of the file
+npm run build       # type-checks and builds the page into dist/
+```

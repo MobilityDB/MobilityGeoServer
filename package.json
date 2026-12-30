@@ -5,6 +5,7 @@
   "description": "The GeoServer viewer of the MobilityDB ecosystem: moving objects drawn over their paths, the paths computed by MobilityDB and published by GeoServer, the positions computed by MEOS.js in the browser.",
   "license": "PostgreSQL",
   "scripts": {
+    "meosjs": "tools/build_meosjs.sh",
     "data": "node tools/prepare_trips.mjs",
     "paths": "node tools/publish_paths.mjs",
     "test": "node tools/check_trips.ts",
@@ -15,7 +16,7 @@
   },
   "dependencies": {
     "leaflet": "^1.9.4",
-    "meos.js": "https://github.com/MobilityDB/MEOS.js/releases/download/v2.0.0-beta.1/meos.js-2.0.0-beta.1.tgz"
+    "meos.js": "file:vendor/meos.js"
   },
   "devDependencies": {
     "@types/leaflet": "^1.9.12",

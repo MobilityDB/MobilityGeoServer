@@ -1,21 +1,24 @@
-// Check the layer the page draws: the path of every trip that GeoServer serves, computed by
-// trajectory in MobilityDB, is the one MEOS.js computes from the same trip of the file, and the
+// Check the layer the page draws: the path of every trip that the map server serves, computed
+// by trajectory in MobilityDB, is the one MEOS.js computes from the same trip of the file, and the
 // map image of the layer is drawn.
 //
 //   node tools/check_paths.ts [path-of-a-trips.hexwkb]
+//
+// OWS_URL is the address of the services of the map server, as in vite.config.ts.
 
 import { readFileSync } from 'node:fs';
 import { initMeos } from 'meos.js';
 import { tgeompointsFromHexWKB } from 'meos.js/viewer';
 
 const DATA = process.argv[2] ?? new URL('../public/data/trips.hexwkb', import.meta.url);
-const OWS = `${process.env.GEOSERVER_ORIGIN ?? 'http://localhost:8080'}/geoserver/mobility/ows`;
+const OWS = process.env.OWS_URL ??
+	`${process.env.GEOSERVER_ORIGIN ?? 'http://localhost:8080'}/geoserver/mobility/ows`;
 
 await initMeos();
 let failures = 0;
 const fail = (what: string) => { failures++; console.log(`FAILED: ${what}`); };
 
-/* Equal up to the digits GeoServer writes */
+/* Equal up to the digits the map server writes */
 const same = (a: any, b: any): boolean => Array.isArray(a)
 	? Array.isArray(b) && a.length === b.length && a.every((v, i) => same(v, b[i]))
 	: Math.abs(a - b) <= 1e-9;
@@ -24,7 +27,7 @@ const trips = tgeompointsFromHexWKB(readFileSync(DATA, 'utf8'));
 const res = await fetch(`${OWS}?service=WFS&version=2.0.0&request=GetFeature&typeNames=paths` +
 	'&outputFormat=application/json&srsName=EPSG:4326');
 const { features } = await res.json() as { features: any[] };
-const paths = new Map(features.map(f => [f.properties.id, f.geometry]));
+const paths = new Map(features.map(f => [Number(f.properties.id), f.geometry]));
 if (features.length !== trips.length || paths.size !== trips.length)
 	fail(`${features.length} paths served for ${trips.length} trips`);
 trips.forEach((trip, i) => {

@@ -1,8 +1,9 @@
 /**
- * MobilityGeoServer: the trips of a file (public/data/trips.hexwkb, written by
+ * MobilityWMS: the trips of a file (public/data/trips.hexwkb, written by
  * tools/prepare_trips.mjs) or, with ?cid=<collection>, the moving features of a
  * MobilityAPI collection, drawn over OpenStreetMap with Leaflet. Under the trips
- * of the file, GeoServer draws their paths, which MobilityDB computes. MEOS.js
+ * of the file, a map server, GeoServer or MapServer, draws their paths, which
+ * MobilityDB computes. MEOS.js
  * holds every trip as a temporal point and computes its position at the clock;
  * the page moves the clock and draws what MEOS answers.
  */
@@ -49,12 +50,12 @@ async function main() {
 		maxZoom: 19,
 		attribution: '&copy; OpenStreetMap contributors',
 	}).addTo(map);
-	/* The paths published by tools/publish_paths.mjs, those of the trips of the file */
+	/* The paths of the trips of the file, which the map server publishes (OWS_URL of vite.config.ts) */
 	if (!cid)
-		L.tileLayer.wms('/geoserver/mobility/wms', {
+		L.tileLayer.wms('/ows', {
 			layers: 'paths', format: 'image/png', transparent: true, opacity: 0.4, maxZoom: 19,
 		}).on('tileerror', () => {
-			statusEl.textContent = `${trips.length} trips; no paths: is GeoServer running?`;
+			statusEl.textContent = `${trips.length} trips; no paths: is the map server running?`;
 		}).addTo(map);
 	/* Leaflet orders a position as latitude, then longitude */
 	const firsts = trips.map((t, i) => positionAt(t, spans[i][0]))

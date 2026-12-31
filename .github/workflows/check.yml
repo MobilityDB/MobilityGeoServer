@@ -2,8 +2,9 @@ name: Check
 
 # The page's data path and its build, on every pull request and every push to main:
 # the trips are prepared from the BerlinMOD trips of MobilityDB through MEOS.js, the
-# check reads them as the page does, MobilityDB computes their paths, GeoServer publishes
-# them and serves the paths MEOS.js computes, and the page type-checks and builds.
+# check reads them as the page does, MobilityDB computes their paths, GeoServer and
+# MapServer each publish them and serve the paths MEOS.js computes, and the page type-checks and
+# builds.
 on:
   push:
     branches: [main]
@@ -77,6 +78,19 @@ jobs:
 
       - name: Check the paths GeoServer serves
         run: npm run test:paths
+
+      # The command of README.md
+      - name: Start MapServer
+        run: |
+          docker run -d --name mapserver -p 8081:80 --add-host host.docker.internal:host-gateway \
+            -v "$PWD/mapserver:/etc/mapserver:ro" -e MS_MAPFILE=/etc/mapserver/mapserver.map \
+            -e PGHOST=host.docker.internal -e PGDATABASE -e PGUSER -e PGPASSWORD \
+            camptocamp/mapserver:8.6
+          curl -sf --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null \
+            "http://localhost:8081/?service=WMS&request=GetCapabilities"
+
+      - name: Check the paths MapServer serves
+        run: OWS_URL=http://localhost:8081/ npm run test:paths
 
       - name: Type-check and build the page
         run: npm run build

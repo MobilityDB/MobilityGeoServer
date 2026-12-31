@@ -1,8 +1,8 @@
 {
-  "name": "mobilitygeoserver",
+  "name": "mobilitywms",
   "private": true,
   "type": "module",
-  "description": "The GeoServer viewer of the MobilityDB ecosystem: moving objects drawn over their paths, the paths computed by MobilityDB and published by GeoServer, the positions computed by MEOS.js in the browser.",
+  "description": "The viewer for map servers of the MobilityDB ecosystem: moving objects drawn over their paths, the paths computed by MobilityDB and published by GeoServer or MapServer, the positions computed by MEOS.js in the browser.",
   "license": "PostgreSQL",
   "scripts": {
     "meosjs": "tools/build_meosjs.sh",
